@@ -14,6 +14,7 @@ These guides are written directly from a full audit of the simulator's Docker in
 | **02** | [Beginner's Line-by-Line Code Customization Guide](./02_CODE_CUSTOMIZATION_GUIDE.md) | Beginners | Safe vs. forbidden edits, line-by-line breakdown of `user_template.py` (every import, ROS client, callback, and method), `krpc_user.launch`, `CMakeLists.txt`, and safe coding patterns. |
 | **03** | [Mission Completion Guide (Beginner → Expert)](./03_MISSION_COMPLETION_GUIDE.md) | Beginner → Expert | Step-by-step progression from a basic multi-checkpoint script to exact TSP route optimization, real-time pose/stability verification, smart retries, and expert `/ctl/wrench` + OpenCV ArUco strategies to beat the 300-second limit with Lv3 scores. |
 | **04** | [API, Simulation & Troubleshooting Reference](./04_API_AND_SIMULATION_REFERENCE.md) | All developers | Quick-reference cheatsheet for all ROS Topics/Services/Actions/Params, environment flags (`LEVELS`, `SIM_MODE`, `ENABLE_DEBUG_MODE`), log inspection, and a troubleshooting playbook. |
+| **05** | [Practice Workbook (Coach's 5-Milestone Plan)](./05_PRACTICE_WORKBOOK.md) | Self-paced learners | Hands-on coaching checklist with 5 progressive milestones, coding challenges, collapsible hints, and acceptance tests so you can conquer the mission yourself. |
 | **Official** | [JAXA Programming Manual (EN)](./ProgrammingManual.md) / [(JA)](./ProgrammingManual_ja.md) | All developers | Official JAXA Kibo-RPC 7th setup, Web Simulator submission, and baseline API documentation. |
 
 ---
