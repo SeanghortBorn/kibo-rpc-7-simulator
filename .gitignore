@@ -1,0 +1,11 @@
+# Simulation logs and ROS bags
+share/logs/
+*.bag
+
+# ROS catkin build artifacts
+users/catkin_ws/build/
+users/catkin_ws/devel/
+
+# Python bytecode
+__pycache__/
+*.pyc
