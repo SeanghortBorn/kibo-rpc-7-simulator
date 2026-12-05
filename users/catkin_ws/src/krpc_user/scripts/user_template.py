@@ -125,38 +125,6 @@ class UserTemplate:
 
         return default_target
 
-    def __get_all_checkpoints(self):
-        rospy.wait_for_service('/mission/get_checkpoints')
-        res = self.__checkpoints()
-        if not res.success:
-            rospy.logerr('get_checkpoints failed: %s', res.message)
-            return [], None
-
-        payload = json.loads(res.message)
-        raw_list = payload.get('checkpoints', [])
-        goal_id = payload.get('goalpoint_id')
-
-        targets = []
-        for cp in raw_list:
-            cp_id = self.__get_checkpoint_id(cp)
-            pos = cp.get('position')
-            if cp_id is None or not (isinstance(pos, list) and len(pos) >= 3):
-                continue
-
-            # Default orientation if attitude is missing
-            quat = [0.0, 0.0, 0.0, 1.0] # qx, qy, qz, qw
-            attitude = cp.get('attitude')
-            if isinstance(attitude, dict) and isinstance(attitude.get('quaternion'), list):
-                quat = attitude['quaternion']
-
-            targets.append({
-                'checkpoint_id': cp_id,
-                'position': [float(pos[0]), float(pos[1]), float(pos[2])],
-                'quaternion': [float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3])],
-            }) # position = [0.5, 2.5, 1.2]
-
-        return targets, goal_id
-    
     def __move_to_checkpoint(self, checkpoint_target):
         position = checkpoint_target['position']
         quaternion = checkpoint_target['quaternion']
@@ -200,39 +168,11 @@ class UserTemplate:
 
             # USER EDIT AREA: define route planning and game-specific flow here.
             # ***********************************************
-            # checkpoint_target = self.__resolve_first_checkpoint_target()
-            # if not self.__move_to_checkpoint(checkpoint_target):
-            #     return
-            # if not self.__notify_checkpoint_passed(checkpoint_target['checkpoint_id']):
-            #     return
-            
-            # 1. Wait until the flight controller action server is ready
-            self.__command.wait_for_server()
-
-            # 2. Fetch all checkpoints and the goal ID
-            all_targets, goal_id = self.__get_all_checkpoints()
-            rospy.loginfo('Loaded %d checkpoints (goal=%s)', len(all_targets), goal_id)
-
-            # 3. Split into regular checkpoints and the goal checkpoint
-            regular_targets = [cp for cp in all_targets if cp['checkpoint_id'] != goal_id]
-            goal_targets = [cp for cp in all_targets if cp['checkpoint_id'] == goal_id]
-
-            # 4. Build the flight plan: regular checkpoints first, GOAL LAST!
-            route = sorted(regular_targets, key=lambda cp: cp['checkpoint_id']) + goal_targets
-            rospy.loginfo('Planned route IDs: %s', [cp['checkpoint_id'] for cp in route])
-
-            # 5. Fly to each checkpoint in order and notify the Judge
-            for cp in route:
-                if rospy.is_shutdown():
-                    return
-
-                moved = self.__move_to_checkpoint(cp)
-                if not moved:
-                    rospy.logwarn('Failed to move to CP %d', cp['checkpoint_id'])
-                    continue
-
-                passed = self.__notify_checkpoint_passed(cp['checkpoint_id'])
-                rospy.loginfo('CP %d passed=%s', cp['checkpoint_id'], passed)
+            checkpoint_target = self.__resolve_first_checkpoint_target()
+            if not self.__move_to_checkpoint(checkpoint_target):
+                return
+            if not self.__notify_checkpoint_passed(checkpoint_target['checkpoint_id']):
+                return
             # ***********************************************
 
             if not rospy.is_shutdown():

@@ -200,6 +200,11 @@ Maximize your **Time Bonus**, clean up your workspace, and verify your code on t
      ```
    - Upload `users/my_submission.tar.gz` to `https://jaxa.krpc.jp/user-auth` and verify on `Normal`, `Hard`, and `Very Hard`!
 
+4. **Acceptance Criteria**:
+ - [ ] **Optimization verified**: Record baseline and optimized timings; the optimized run is faster without reducing checkpoint or goal success.
+ - [ ] **Submission packaged**: Create `my_submission.tar.gz` and verify it contains the intended files, with no stray backups.
+ - [ ] **Web Simulator verified**: On ARM64, test Normal, Hard, and Very Hard; each run completes all checkpoints and the goal without crashes or unhandled errors.
+
 ---
 
 ## How to Use Your AI Coach While Practicing
