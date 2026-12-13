@@ -1,23 +1,24 @@
-#!/usr/bin/python3
-# -*- coding:utf-8 -*-
-import json
-import rospy
-import actionlib
-from platform_msgs.msg import UserLogic
-from platform_msgs.srv import StopProcessingUserNode, StopProcessingUserNodeResponse
-from geometry_msgs.msg import PoseStamped
-from krpc_ib2_msgs.srv import MissionStart, MissionFinished, CheckPoints
-from krpc_ib2_msgs.msg import CheckpointPassedAction, CheckpointPassedGoal
-from ib2_msgs.msg import CtlCommandAction, CtlCommandGoal, CtlCommandResult, CtlStatusType
+#!/usr/bin/python3 # tells Linux which python interpreter to run when executing the script directly
+# -*- coding:utf-8 -*- # delcares UTF-8 character encoding so comments and text can safely use special characters.
+import json # imports python's built-in JSON module so the code can parse JSON strings returned by ROS services (like checkpoint data).
+import rospy # imports the ROS Python client library used to initialize the node, talk to ROS topics/services/parameters, and write logs (rospy.loginfo, rospy, logwarn, rospy.logerr).
+import actionlib # iports ROS's action client library for long-running tasks that report status/results (such as moving the robot or confirming a checkpoint was passed).
+from platform_msgs.msg import UserLogic # imports the message type used when the platform signals that the user program should start.
+from platform_msgs.srv import StopProcessingUserNode, StopProcessingUserNodeResponse # imports the service request/response types used when the siulator asks the user node to stop
+from geometry_msgs.msg import PoseStamped # imports the standard ROS message representing a 3D position (x, y, z) and orientation (qx, qy, qz, qw).
+from krpc_ib2_msgs.srv import MissionStart, MissionFinished, CheckPoints # imports Kibo-RPC service definitions to notify mission start/finish and fetch checkpoint data.
+from krpc_ib2_msgs.msg import CheckpointPassedAction, CheckpointPassedGoal # imports Kibo-RPC action tpes used to report that checkpoint has been passed.
+from ib2_msgs.msg import CtlCommandAction, CtlCommandGoal, CtlCommandResult, CtlStatusType # imports Int-Ball2 movement control action tupes and status constants.
 
 # Optional IF examples. Uncomment only what your program uses.
+# These are examples for optional sensors/topics (such as navigation stat or camera images) that you can uncomment when needed.
 # from std_msgs.msg import Time
 # from platform_msgs.msg import UserNodeStatus
 # from sensor_msgs.msg import Image
 # from ib2_msgs.msg import Navigation
 
 
-class UserTemplate:
+class UserTemplate: # Defines the main class that wraps the ROS node and mission logic.
 
     def __init__(self):
         rospy.init_node('krpc_user')
