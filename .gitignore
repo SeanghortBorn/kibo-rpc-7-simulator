@@ -9,3 +9,7 @@ users/catkin_ws/devel/
 # Python bytecode
 __pycache__/
 *.pyc
+
+
+# Temporary file
+temp.py
