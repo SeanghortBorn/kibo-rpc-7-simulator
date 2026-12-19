@@ -3,22 +3,23 @@
 import math
 import json
 import rospy
-import actionlib 
+import actionlib
 from platform_msgs.msg import UserLogic
-from platform_msgs.srv import StopProcessingUserNode, StopProcessingUserNodeResponse 
+from platform_msgs.srv import StopProcessingUserNode, StopProcessingUserNodeResponse
 from geometry_msgs.msg import PoseStamped
-from krpc_ib2_msgs.srv import MissionStart, MissionFinished, CheckPoints 
-from krpc_ib2_msgs.msg import CheckpointPassedAction, CheckpointPassedGoal 
+from krpc_ib2_msgs.srv import MissionStart, MissionFinished, CheckPoints
+from krpc_ib2_msgs.msg import CheckpointPassedAction, CheckpointPassedGoal
 from ib2_msgs.msg import CtlCommandAction, CtlCommandGoal, CtlCommandResult, CtlStatusType, Navigation
 
 
 class UserTemplate:
 
-    GOALPOINT_ID = 12
-    STANDOFF_DIST = 0.25 # metters before target to damp momentum and avoid overshoot
-    ATTITUDE_WEIGHT = 0.15 # weight for quaternion rotation angle (radians)
-    SETTLE_SEC = 0.3 # brief pause inside scoring margin before notifying pass
-    
+    DEFAULT_GOALPOINT_ID = 12
+    STANDOFF_DIST = 0.25 # meters before target to damp momentum and avoid overshoot
+    ATTITUDE_WEIGHT = 0.15 # weight for quaternion rotation angle (radians) in route cost
+    SETTLE_SEC = 0.6 # settle pause inside scoring bands before notifying pass
+    GOAL_HOLD_SEC = 1.0 # hold at goal before mission_finished so roll/margin stay valid
+
     def __init__(self):
         rospy.init_node('krpc_user')
 
@@ -39,10 +40,11 @@ class UserTemplate:
             "position": [0.0, 0.0, 0.0],
             "quaternion": [0.0, 0.0, 0.0, 1.0]
         }
+        self.__goalpoint_id = self.DEFAULT_GOALPOINT_ID
 
-        # Optional subscriber examples.
+        # Optional subscriber for live pose updates
         self.__subscriber_nav = rospy.Subscriber('/sensor_fusion/navigation', Navigation, self.__callback_nav)
-        
+
         # Service server
         self.__stop_processing_server = rospy.Service('/ib2_user/stop', StopProcessingUserNode, self.__stop_processing) # DO NOT REMOVE THIS LINE
 
@@ -97,6 +99,9 @@ class UserTemplate:
             rospy.logwarn('Failed to parse checkpoints JSON: %s', exc)
             return []
 
+        if 'goalpoint_id' in payload and payload['goalpoint_id'] is not None:
+            self.__goalpoint_id = int(payload['goalpoint_id'])
+
         raw_list = payload.get('checkpoints', payload.get('Checkpoints', []))
         checkpoints = []
         for cp in raw_list:
@@ -104,12 +109,12 @@ class UserTemplate:
                 continue
             cp_id = self.__get_checkpoint_id(cp)
             pos = cp.get('position')
-            if cp_id is None or not (isinstance(pos, list) and len(pos) >=3):
+            if cp_id is None or not (isinstance(pos, list) and len(pos) >= 3):
                 continue
 
             quat = [0.0, 0.0, 0.0, 1.0]
             att = cp.get('attitude')
-            if isinstance(att, dict) and isinstance(att.get('quaternion'), list) and len(att['quaternion']) >=4:
+            if isinstance(att, dict) and isinstance(att.get('quaternion'), list) and len(att['quaternion']) >= 4:
                 quat = att['quaternion']
 
             checkpoints.append({
@@ -118,7 +123,7 @@ class UserTemplate:
                 'quaternion': [float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3])],
             })
 
-        rospy.loginfo('loaded %d valid checkpoints', len(checkpoints))
+        rospy.loginfo('loaded %d valid checkpoints (goalpoint_id=%d)', len(checkpoints), self.__goalpoint_id)
         return checkpoints
 
     def __edge_cost(self, pose_a, pose_b):
@@ -154,7 +159,7 @@ class UserTemplate:
             mask = 1 << i
             dp[mask][i] = self.__edge_cost(start_pose, non_goal[i])
 
-        for mask in range (1, full_mask + 1):
+        for mask in range(1, full_mask + 1):
             for u in range(n):
                 if not (mask & (1 << u)) or dp[mask][u] == inf:
                     continue
@@ -196,7 +201,7 @@ class UserTemplate:
         return {
             'checkpoint_id': target_cp['checkpoint_id'],
             'position': [
-                current_pos[0] + dx * ratio, 
+                current_pos[0] + dx * ratio,
                 current_pos[1] + dy * ratio,
                 current_pos[2] + dz * ratio,
             ],
@@ -205,25 +210,33 @@ class UserTemplate:
 
     def __visit_checkpoint_with_recovery(self, cp):
         cp_id = cp['checkpoint_id']
+        is_goal = (cp_id == self.__goalpoint_id)
         standoff = self.__build_standoff_pose(self.__current_pose['position'], cp, self.STANDOFF_DIST)
         if standoff is not None:
             rospy.loginfo('approaching standoff point before checkpoint_id=%d', cp_id)
-            self.__move_to_checkpoint(standoff)
+            if not self.__move_to_checkpoint(standoff):
+                rospy.logwarn('standoff move before checkpoint_id=%d did not terminate cleanly; continuing to target', cp_id)
+
+        settle_time = max(self.SETTLE_SEC, self.GOAL_HOLD_SEC) if is_goal else self.SETTLE_SEC
 
         if self.__move_to_checkpoint(cp):
-            rospy.sleep(self.SETTLE_SEC)
+            rospy.sleep(settle_time)
             passed = self.__notify_checkpoint_passed(cp_id)
+            if is_goal and passed:
+                rospy.sleep(self.GOAL_HOLD_SEC)
             rospy.loginfo('checkpoint_id=%d passed=%s', cp_id, passed)
             return passed
 
         rospy.logwarn('move to checkpoint_id=%d failed; retrying once', cp_id)
         if self.__move_to_checkpoint(cp):
-            rospy.sleep(self.SETTLE_SEC)
+            rospy.sleep(settle_time)
             passed = self.__notify_checkpoint_passed(cp_id)
+            if is_goal and passed:
+                rospy.sleep(self.GOAL_HOLD_SEC)
             rospy.loginfo('checkpoint_id=%d retry passed=%s', cp_id, passed)
             return passed
 
-        rospy.logwarn('skipping checkpoint_id=%d after retry failure; counting route', cp_id)
+        rospy.logwarn('skipping checkpoint_id=%d after retry failure; continuing route', cp_id)
         return False
 
     def __move_to_checkpoint(self, checkpoint_target):
@@ -275,7 +288,7 @@ class UserTemplate:
                 'quaternion': list(self.__current_pose['quaternion']),
             }
 
-            route = self.__plan_optimal_route(checkpoints, start_pose, self.GOALPOINT_ID)
+            route = self.__plan_optimal_route(checkpoints, start_pose, self.__goalpoint_id)
             rospy.loginfo('planned route order: %s', [cp['checkpoint_id'] for cp in route])
 
             completed_ids = []
@@ -289,6 +302,7 @@ class UserTemplate:
             # ***********************************************
 
             if not rospy.is_shutdown():
+                rospy.sleep(0.5)
                 self.__notify_mission_finished()
         except Exception as exc:
             rospy.logerr('user flow failed: %s', exc)
@@ -302,7 +316,6 @@ class UserTemplate:
         rospy.loginfo('start %s', msg)
         self.__run_user_flow(msg)
 
-    # Optional subscriber callback examples.
     def __callback_nav(self, data):
         p = data.pose.pose.position
         q = data.pose.pose.orientation
@@ -310,7 +323,7 @@ class UserTemplate:
             'position': [float(p.x), float(p.y), float(p.z)],
             'quaternion': [float(q.x), float(q.y), float(q.z), float(q.w)],
         }
-        
+
     def __stop_processing(self, request):
         try:
             if self.__action_active:
