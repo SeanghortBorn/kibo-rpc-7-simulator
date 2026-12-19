@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques : Combine All Techniqes 1-6 all togehter
+# Integrates T1–T6 cleanly into one script for classroom demos.
+# ==============================================================
+
 import json
 import math
 import rospy

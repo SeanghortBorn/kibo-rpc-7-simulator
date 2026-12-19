@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 5: Fault-Tolerant Loop & Goal Hold
+# Tracks completed IDs, retries failed checkpoints up to MAX_RETRIES, never crashes the whole mission on one miss, and holds at the goal before finishing.
+# ==============================================================
+
 import json
 import rospy
 import actionlib

@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 3: Attitude-Coupled Transit
+# Int-Ball2 has no motorized camera gimbal. Normalizing and sending the target quaternion inside MOVE_TO_ABSOLUTE_TARGET turns the robot while flying.
+# ==============================================================
+
 import json
 import math
 import rospy

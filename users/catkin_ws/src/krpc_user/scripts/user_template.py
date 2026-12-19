@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
 # ==============================================================================
-# 7th Kibo-RPC — UPGRADED MODULAR USER TEMPLATE (user_template.py)
-# Combines the improved, feature-flagged techniques:
+# Technique 8: Combines the improved, feature-flagged techniques:
 #   1. Exact Held-Karp DP route planning for <= 10 non-goal CPs (greedy fallback)
 #      with goalpoint_id ALWAYS anchored last + attitude-aware edge cost.
 #   2. Distance- & angle-gated standoff approach (only slows down when needed).
@@ -13,6 +13,7 @@
 #   6. Live /sensor_fusion/navigation telemetry + 3-margin audit logging.
 #   7. Mandatory ROS lifecycle hooks & finite timeouts preserved.
 # ==============================================================================
+
 import json
 import math
 import rospy

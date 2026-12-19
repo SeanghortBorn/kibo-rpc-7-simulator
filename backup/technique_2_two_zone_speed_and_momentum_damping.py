@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 2: Two-Zone Speed & Momentum Damping
+# Replaces blind "max fan speed" with a standoff point (0.25 m short) + damping pause + precision final approach + settle pause.
+# ==============================================================
+
 import json
 import math
 import rospy

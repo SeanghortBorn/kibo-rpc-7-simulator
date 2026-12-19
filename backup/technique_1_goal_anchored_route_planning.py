@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 1: Goal-Anchored Route Planning
+# Visits all checkpoints returned by /mission/get_checkpoints, minimizes distance + rotation cost, and guarantees goalpoint_id is visited last.
+# ==============================================================
+
 import json
 import math
 import rospy

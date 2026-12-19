@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 6: Three-Margin Audit & Telemetry
+# Subscribes to /sensor_fusion/navigation and logs exact position error (m) and attitude error (deg) before reporting each checkpoint.
+# ==============================================================
+
 import json
 import math
 import rospy

@@ -1,5 +1,11 @@
 #!/usr/bin/python3
 # -*- coding:utf-8 -*-
+
+# ==============================================================
+# Techniques 4: Guarded Curve / Arc Path
+# Samples a quadratic Bézier arc when helpful, with an automatic straight-line fallback if the midpoint gets close to a Keep-Out Zone (KOZ).
+# ==============================================================
+
 import json
 import math
 import rospy
